@@ -173,7 +173,8 @@ class AvaliacaoDasLeiturasTests(BaseAlertaTests):
         self.leitura(temperatura=31, umidade_solo=30)
         self.leitura(minutos_atras=60)
         normal, critica = sorted(self.client.get('/api/clima/').data, key=lambda l: l['data_registro'])
-        self.assertEqual(normal['avaliacao'], {'status': 'normal', 'parametros': [], 'limite_padrao': False})
+        resumo = {chave: normal['avaliacao'][chave] for chave in ('status', 'parametros', 'limite_padrao')}
+        self.assertEqual(resumo, {'status': 'normal', 'parametros': [], 'limite_padrao': False})
         self.assertEqual(critica['avaliacao']['status'], 'critico')
         self.assertEqual(critica['avaliacao']['parametros'], ['temperatura', 'umidade_solo'])
         self.assertEqual(critica['mesa_identificacao'], 'M1')

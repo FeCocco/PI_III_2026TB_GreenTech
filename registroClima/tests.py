@@ -112,6 +112,22 @@ class ConsultaLeiturasTests(APITestCase):
         por_mesa = {r['mesa_id']: float(r['temperatura']) for r in resp.data}
         self.assertEqual(por_mesa, {self.m1.pk: 21, self.m2.pk: 30})
 
+    def test_avaliacao_traz_a_faixa_e_a_cultura_em_cultivo(self):
+        cultura = Cultura.objects.create(
+            nome_cultura='Alface Crespa', tempo_medio_colheita=45, temperatura_minima=15, temperatura_maxima=24,
+            umidade_minima=55, umidade_maxima=85, espacamento_entre_plantas_cm=25, espacamento_entre_linhas_cm=25,
+            produtividade_media_kg_m2=3,
+        )
+        lote_de_teste(cultura, self.m1, area_m2='4')
+        por_mesa = {r['mesa_id']: r['avaliacao'] for r in self.client.get('/api/clima/ultimas/').data}
+        self.assertEqual(por_mesa[self.m1.pk]['cultura'], 'Alface Crespa')
+        self.assertEqual(por_mesa[self.m1.pk]['faixa']['temperatura'], {'minima': 15.0, 'maxima': 24.0})
+        self.assertEqual(por_mesa[self.m1.pk]['faixa']['umidade_solo'], {'minima': 40.0, 'maxima': 90.0})
+        self.assertIsNone(por_mesa[self.m2.pk]['cultura'])
+        self.assertEqual(por_mesa[self.m2.pk]['faixa']['temperatura'],
+                         {'minima': FAIXA_PADRAO['temp_min'], 'maxima': FAIXA_PADRAO['temp_max']})
+        self.assertEqual(por_mesa[self.m2.pk]['status'], 'normal')
+
     def test_ultimas_exige_autenticacao(self):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get('/api/clima/ultimas/').status_code, 401)

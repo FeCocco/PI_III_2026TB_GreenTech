@@ -17,7 +17,7 @@ SOLO_MINIMO = 40.0
 SOLO_CRITICO_ABAIXO_DE = 25.0
 SOLO_MAXIMO = 90.0
 
-def faixa_da_mesa(mesa):
+def faixa_e_cultura_da_mesa(mesa):
     lote = (
         LotePlantio.objects.filter(mesa_id=mesa, status__in=STATUS_EM_CULTIVO)
         .select_related('cultura_id')
@@ -25,10 +25,16 @@ def faixa_da_mesa(mesa):
         .first()
     )
     if not lote:
-        return FAIXA_PADRAO, True
+        return FAIXA_PADRAO, True, None
     cultura = lote.cultura_id
-    return montar_faixa(cultura.temperatura_minima, cultura.temperatura_maxima, cultura.umidade_minima,
-                        cultura.umidade_maxima), False
+    faixa = montar_faixa(cultura.temperatura_minima, cultura.temperatura_maxima, cultura.umidade_minima,
+                         cultura.umidade_maxima)
+    return faixa, False, cultura.nome_cultura
+
+
+def faixa_da_mesa(mesa):
+    faixa, usou_padrao, _ = faixa_e_cultura_da_mesa(mesa)
+    return faixa, usou_padrao
 
 
 def _formatar(numero):

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from alerta.services import avaliar_leitura, faixa_da_mesa
+from alerta.services import SOLO_MAXIMO, SOLO_MINIMO, avaliar_leitura, faixa_e_cultura_da_mesa
 from mesa.models import Mesa
 from .models import DecisaoIrrigacao, ModoIrrigacao, RegistroClima, RegistroIrrigacao
 
@@ -15,15 +15,22 @@ class RegistroClimaSerializer(serializers.ModelSerializer):
     def get_avaliacao(self, obj):
         faixas = self.context.setdefault('_faixas_por_mesa', {})
         if obj.mesa_id_id not in faixas:
-            faixas[obj.mesa_id_id] = faixa_da_mesa(obj.mesa_id)
-        faixa, usou_padrao = faixas[obj.mesa_id_id]
+            faixas[obj.mesa_id_id] = faixa_e_cultura_da_mesa(obj.mesa_id)
+        faixa, usou_padrao, cultura = faixas[obj.mesa_id_id]
         anomalias = avaliar_leitura(obj, faixa)
         gravidades = {a['gravidade'] for a in anomalias}
         return {
             'status': 'critico' if 'critico' in gravidades else 'atencao' if anomalias else 'normal',
             'parametros': [a['parametro'] for a in anomalias],
             'limite_padrao': usou_padrao,
+            'cultura': cultura,
+            'faixa': {
+                'temperatura': {'minima': faixa['temp_min'], 'maxima': faixa['temp_max']},
+                'umidade': {'minima': faixa['umid_min'], 'maxima': faixa['umid_max']},
+                'umidade_solo': {'minima': SOLO_MINIMO, 'maxima': SOLO_MAXIMO},
+            },
         }
+
 
 class RegistroIrrigacaoSerializer(serializers.ModelSerializer):
     class Meta:
